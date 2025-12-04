@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kod Kırıcı & Kelime Arenası</title>
+    <style>
+        :root {
+            /* ORTAK TEMA DEĞİŞKENLERİ */
+            --bg-body: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --text-sub: #9ca3af;
+            --border: #374151;
+            
+            --primary: #6366f1; /* İndigo */
+            --primary-hover: #818cf8;
+            --accent: #f59e0b;  /* Amber */
+            --danger: #ef4444;  /* Red */
+            --success: #10b981; /* Green */
+            --input-bg: #374151;
+            
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            
+            /* Sayı Oyunu Özel */
+            --tile-size: 50px;
+            --gap: 8px;
+        }
+
+        body.light-mode {
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --input-bg: #f9fafb;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+
+        body {
+            font-family: var(--font);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container { width: 100%; max-width: 900px; position: relative; }
+
+        /* --- ÜST BAR --- */
+        .top-bar { position: absolute; top: -50px; right: 0; display: flex; gap: 10px; }
+        .theme-btn {
+            background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+            padding: 8px 15px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            font-size: 0.9rem;
+        }
+        .theme-btn:hover { background: var(--border); }
+
+        /* --- KART YAPISI --- */
+        .card {
+            background: var(--bg-card); border-radius: 20px; box-shadow: var(--shadow);
+            padding: 40px; border: 1px solid var(--border); min-height: 600px;
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+        }
+
+        h1 { margin: 0 0 10px 0; color: var(--primary); font-size: 2.2rem; text-align: center; }
+        .subtitle { color: var(--text-sub); margin-bottom: 30px; text-align: center; display: block; }
+
+        /* --- MENÜ SEÇİM EKRANI --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+            flex-grow: 1;
+            align-items: center;
+        }
+
+        .game-card {
+            background: var(--bg-body);
+            border: 2px solid var(--border);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .game-icon { font-size: 4rem; margin-bottom: 15px; }
+        .game-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 10px; color: var(--text-main); }
+        .game-desc { color: var(--text-sub); font-size: 0.9rem; }
+
+        /* --- ORTAK UI ELEMENTLERİ --- */
+        .screen { display: none; opacity: 0; transform: translateY(10px); transition: opacity 0.3s ease, transform 0.3s ease; height: 100%; }
+        .screen.active { display: block; opacity: 1; transform: translateY(0); }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: bold; color: var(--text-sub); margin-bottom: 5px; text-transform: uppercase; }
+        
+        input {
+            width: 100%; padding: 14px; border-radius: 10px; border: 2px solid var(--border);
+            background: var(--input-bg); color: var(--text-main); font-size: 1.1rem; outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        .btn {
+            background: var(--primary); color: #fff; border: none; padding: 16px 32px;
+            border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+        }
+        .btn:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.7; cursor: wait; }
+        .btn-secondary { background: transparent; border: 2px solid var(--border); color: var(--text-sub); }
+        .btn-secondary:hover { border-color: var(--text-main); color: var(--text-main); }
+        .btn-danger { background: var(--danger); }
+        
+        .timer-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .timer-fill { height: 100%; background: var(--success); width: 100%; transition: width 1s linear; }
+        .timer-lbl { text-align: right; font-size: 0.8rem; color: var(--text-sub); margin-top: -15px; }
+
+        .error-msg { color: var(--danger); font-weight: bold; min-height: 24px; margin-top: 10px; font-size: 0.9rem; }
+        .shake { animation: shake 0.4s; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-5px);} 75% {transform: translateX(5px);} }
+
+        /* --- KELİME OYUNU ÖZEL --- */
+        .k-header { display: flex; justify-content: space-between; background: var(--bg-body); padding: 10px 20px; border-radius: 10px; margin-bottom: 20px; font-size: 0.9rem; color: var(--text-sub); }
+        .k-current-player { font-size: 2.5rem; font-weight: 800; color: var(--text-main); margin: 10px 0; text-align: center;}
+        .k-input-area { display: flex; gap: 10px; margin-top: 20px; }
+        .k-feedback { margin-top: 20px; padding: 20px; background: rgba(52, 211, 153, 0.1); border-left: 5px solid var(--success); border-radius: 8px; text-align: left; display: none; }
+        .k-leaderboard { margin-top: 30px; border-top: 1px solid var(--border); padding-top: 20px; }
+        .k-table { width: 100%; border-collapse: collapse; }
+        .k-table td, .k-table th { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
+        .k-row-active { background: rgba(99, 102, 241, 0.1); }
+        .spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 0.8s infinite linear; display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- SAYI OYUNU ÖZEL --- */
+        .s-board { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; max-height: 350px; overflow-y: auto; padding: 10px; background: var(--bg-body); border-radius: 10px; }
+        .s-row { display: flex; gap: 8px; }
+        .s-tile { width: 50px; height: 50px; border: 2px solid var(--border); display: flex; justify-content: center; align-items: center; font-size: 1.5rem; font-weight: bold; border-radius: 6px; user-select: none; color: var(--text-main); }
+        
+        .s-tile.correct { background-color: var(--success); border-color: var(--success); color: white; }
+        .s-tile.present { background-color: var(--accent); border-color: var(--accent); color: white; }
+        .s-tile.absent { background-color: var(--border); border-color: var(--border); color: var(--text-sub); }
+        .s-tile.active { border-color: var(--text-sub); }
+        
+        .s-numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 400px; margin: 0 auto; }
+        .s-key { background: var(--bg-body); color: var(--text-main); padding: 12px 0; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1.2rem; border: 1px solid var(--border); }
+        .s-key:hover { background: var(--border); }
+        .s-key.enter { grid-column: span 2; background: var(--primary); color: white; border: none; }
+        .s-key.del { grid-column: span 1; background: var(--danger); color: white; border: none; }
+        .flip { animation: flip 0.5s ease forwards; }
+        @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="top-bar">
+        <button class="theme-btn" onclick="toggleTheme()">
+            <span id="themeIcon">☀️</span> <span id="themeText">Aydınlık Mod</span>
+        </button>
+    </div>
+
+    <div class="card">
+        
+        <div id="screen-main-menu" class="screen active">
+            <h1>Oyun Kutusu 🎮</h1>
+            <span class="subtitle">Sınıf içi etkinlikler için seçiminizi yapın</span>
+            
+            <div class="menu-grid">
+                <div class="game-card" onclick="switchGameContext('kelime')">
+                    <div class="game-icon">📚</div>
+                    <div class="game-title">Kelime Arenası</div>
+                    <div class="game-desc">Harf türeterek kelime bilme yarışması.<br>TDK destekli.</div>
+                </div>
+
+                <div class="game-card" onclick="switchGameContext('sayi')">
+                    <div class="game-icon">🕵️‍♂️</div>
+                    <div class="game-title">Kod Kırıcı</div>
+                    <div class="game-desc">Gizli sayı kombinasyonunu tahmin et.<br>Mastermind mantığı.</div>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="wrapper-kelime" style="display: none; height: 100%;">
+            
+            <div id="k-setup" class="screen">
+                <h1 style="font-size: 1.8rem;">Kelime Arenası</h1>
+                <div class="form-grid">
+                    <div class="form-group"><label>Oyuncu Sayısı</label><input type="number" id="k-inpCount" value="2" min="2" max="50"></div>
+                    <div class="form-group"><label>Süre (Sn)</label><input type="number" id="k-inpTime" value="30" min="5" max="300"></div>
+                    <div class="form-group"><label>Pas Hakkı</label><input type="number" id="k-inpPass" value="0" min="0" max="5"></div>
+                    <div class="form-group"><label>Yasaklı Harfler</label><input type="text" id="k-inpBan" placeholder="ABC (isteğe bağlı)" maxlength="3"></div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-secondary" onclick="backToMenu()">🏠 Ana Menü</button>
+                    <button class="btn" onclick="K_goToNames()">İsimleri Gir ➡️</button>
+                </div>
+            </div>
+
+            <div id="k-names" class="screen">
+                <h1>Yarışmacılar</h1>
+                <div id="k-names-grid" class="form-grid" style="max-height: 350px; overflow-y: auto;"></div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="changeScreen('k-names', 'k-setup')">Geri</button>
+                    <button class="btn" onclick="K_startGame()">Başlat 🚀</button>
+                </div>
+            </div>
+
+            <div id="k-game" class="screen">
+                <div class="k-header">
+                    <span id="k-lblRound">Tur: 1</span>
+                    <span id="k-lblRule">Kural: Serbest</span>
+                    <span id="k-lblBan" style="display:none; color:var(--danger)"></span>
+                </div>
+
+                <div class="timer-track"><div id="k-timerBar" class="timer-fill"></div></div>
+                <div class="timer-lbl"><span id="k-lblTimer">30</span> sn</div>
+
+                <div class="k-current-player" id="k-lblPlayer">Oyuncu 1</div>
+
+                <div class="k-input-area">
+                    <input type="text" id="k-wordInput" placeholder="Kelime yaz..." autocomplete="off">
+                    <button id="k-btnSubmit" class="btn" onclick="K_submitWord()">
+                        Gönder <div id="k-loader" class="spinner"></div>
+                    </button>
+                    <button id="k-btnPass" class="btn btn-secondary" style="display:none; width:auto;" onclick="K_usePass()">Pas</button>
+                </div>
+
+                <div id="k-errorBox" class="error-msg"></div>
+
+                <div id="k-feedbackBox" class="k-feedback">
+                    <h3 id="k-fbWord" style="margin:0 0 5px 0; color:var(--text-main)"></h3>
+                    <p id="k-fbMeaning" style="margin:0; font-size:0.9rem; color:var(--text-sub)"></p>
+                    <div id="k-fbScore" style="margin-top:10px; font-weight:bold; color:var(--primary)"></div>
+                </div>
+
+                <div class="k-leaderboard">
+                    <table class="k-table" id="k-leaderboardTable"></table>
+                </div>
+
+                <button class="btn btn-danger" style="margin-top:20px;" onclick="K_finishGame()">Bitir 🏁</button>
+            </div>
+
+            <div id="k-result" class="screen">
+                <h1 style="color:var(--accent)">Oyun Bitti!</h1>
+                <div style="font-size: 4rem; margin: 20px; text-align: center;">🏆</div>
+                <h2 id="k-winnerName" style="color:var(--text-main); text-align:center;"></h2>
+                <p id="k-winnerScore" style="color:var(--text-sub); text-align:center;"></p>
+                <div id="k-finalList" style="text-align:left; max-height:300px; overflow-y:auto; margin-top:20px; border-top:1px solid var(--border);"></div>
+                <button class="btn" onclick="backToMenu()" style="margin-top:30px;">🏠 Ana Menü</button>
+            </div>
+        </div>
+
+
+        <div id="wrapper-sayi" style="display: none; height: 100%;">
+            
+            <div id="s-setup" class="screen">
+                <h1 style="font-size: 1.8rem;">Kod Kırıcı</h1>
+                <p class="subtitle">Gizli sayı kombinasyonunu çözebilir misin?</p>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Basamak Sayısı (3-8)</label>
+                        <input type="number" id="s-inpDigits" value="5" min="3" max="8">
+                    </div>
+                    <div class="form-group">
+                        <label>Tahmin Hakkı (1-20)</label>
+                        <input type="number" id="s-inpAttempts" value="10" min="1" max="20">
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; font-size: 0.8rem; color:var(--text-sub);">
+                    <div style="display:flex; align-items:center; gap:5px"><div style="width:10px; height:10px; background:var(--success); border-radius:50%"></div> Doğru</div>
+                    <div style="display:flex; align-items:center; gap:5px"><div style="width:10px; height:10px; background:var(--accent); border-radius:50%"></div> Yanlış Yer</div>
+                    <div style="display:flex; align-items:center; gap:5px"><div style="width:10px; height:10px; background:var(--border); border-radius:50%"></div> Yok</div>
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-secondary" onclick="backToMenu()">🏠 Ana Menü</button>
+                    <button class="btn" onclick="S_startGame()">Oyunu Başlat ▶</button>
+                </div>
+            </div>
+
+            <div id="s-game" class="screen">
+                <div class="k-header">
+                    <span id="s-lblAttempts">Hak: 10</span>
+                    <span id="s-lblDigits">5 Basamaklı</span>
+                </div>
+
+                <div id="s-gameBoard" class="s-board"></div>
+
+                <div class="s-numpad">
+                    <button class="s-key" onclick="S_handleKey('1')">1</button>
+                    <button class="s-key" onclick="S_handleKey('2')">2</button>
+                    <button class="s-key" onclick="S_handleKey('3')">3</button>
+                    <button class="s-key" onclick="S_handleKey('4')">4</button>
+                    <button class="s-key" onclick="S_handleKey('5')">5</button>
+                    <button class="s-key" onclick="S_handleKey('6')">6</button>
+                    <button class="s-key" onclick="S_handleKey('7')">7</button>
+                    <button class="s-key" onclick="S_handleKey('8')">8</button>
+                    <button class="s-key" onclick="S_handleKey('9')">9</button>
+                    <button class="s-key" onclick="S_handleKey('0')">0</button>
+                    <button class="s-key del" onclick="S_handleKey('Backspace')">⌫</button>
+                    <button class="s-key enter" onclick="S_handleKey('Enter')">GİR</button>
+                </div>
+
+                <button class="btn btn-danger" style="margin-top:15px" onclick="S_endGame(false)">Pes Et</button>
+            </div>
+
+            <div id="s-result" class="screen">
+                <h1 id="s-resultTitle">Oyun Bitti!</h1>
+                <div id="s-resultIcon" style="font-size: 4rem; margin: 20px; text-align: center;">🎉</div>
+                <p id="s-resultMsg" style="font-size: 1.2rem; margin-bottom: 30px; text-align: center; color:var(--text-main)"></p>
+                <button class="btn" onclick="backToMenu()">🏠 Ana Menü</button>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- GENEL YARDIMCILAR ---
+    const $ = id => document.getElementById(id);
+    let activeGame = null; // 'kelime' | 'sayi' | null
+
+    function toggleTheme() {
+        document.body.classList.toggle('light-mode');
+        const isLight = document.body.classList.contains('light-mode');
+        $('themeIcon').innerText = isLight ? '🌑' : '☀️';
+        $('themeText').innerText = isLight ? 'Koyu Mod' : 'Aydınlık Mod';
+    }
+
+    // Ekran değiştirme animasyonu
+    function changeScreen(fromId, toId) {
+        const fromEl = $(fromId);
+        const toEl = $(toId);
+
+        fromEl.style.opacity = '0';
+        fromEl.style.transform = 'translateY(-10px)';
+        
+        setTimeout(() => {
+            fromEl.classList.remove('active');
+            fromEl.style.display = 'none';
+            
+            toEl.style.display = 'block';
+            requestAnimationFrame(() => {
+                toEl.classList.add('active');
+                toEl.style.opacity = '1';
+                toEl.style.transform = 'translateY(0)';
+            });
+        }, 300);
+    }
+
+    // Oyun Değiştirme ve Menü Navigasyonu
+    function switchGameContext(game) {
+        activeGame = game;
+        $('screen-main-menu').classList.remove('active');
+        $('screen-main-menu').style.display = 'none';
+
+        if(game === 'kelime') {
+            $('wrapper-kelime').style.display = 'block';
+            changeScreen('screen-main-menu', 'k-setup'); // Fake transition start
+            $('k-setup').style.display = 'block';
+            setTimeout(()=> $('k-setup').classList.add('active'), 50);
+        } else {
+            $('wrapper-sayi').style.display = 'block';
+            $('s-setup').style.display = 'block';
+            setTimeout(()=> $('s-setup').classList.add('active'), 50);
+        }
+    }
+
+    function backToMenu() {
+        // Reset Everything logic could go here
+        location.reload(); // Temiz başlangıç için sayfayı yenilemek en garantisi
+    }
+
+    // ==========================================================
+    // ============ KELİME ARENASI MANTIĞI (K_) =================
+    // ==========================================================
+    const kState = {
+        players: [], index: 0, round: 1, used: new Set(), lastChar: null,
+        settings: {}, timer: null, time: 0, isBusy: false
+    };
+
+    $('k-inpBan').addEventListener('input', e => {
+        let v = e.target.value.toLocaleLowerCase('tr-TR').replace(/[^a-zğüşıöç]/g, '');
+        e.target.value = [...new Set(v)].join('').toUpperCase();
+    });
+
+    $('k-wordInput').addEventListener('keypress', e => {
+        if(e.key === 'Enter') K_submitWord();
+    });
+
+    function K_goToNames() {
+        const count = +$('k-inpCount').value;
+        if(count < 2 || count > 50) return alert('2-50 arası oyuncu giriniz.');
+        
+        $('k-names-grid').innerHTML = Array.from({length:count}, (_,i) => `
+            <div class="form-group"><label>${i+1}. Oyuncu</label>
+            <input type="text" class="k-p-name" value="Öğrenci ${i+1}"></div>
+        `).join('');
+        changeScreen('k-setup', 'k-names');
+    }
+
+    function K_startGame() {
+        kState.settings = {
+            time: +$('k-inpTime').value || 30,
+            pass: +$('k-inpPass').value,
+            bans: $('k-inpBan').value.toLocaleLowerCase('tr-TR').split('').filter(c=>c)
+        };
+        
+        kState.players = Array.from(document.querySelectorAll('.k-p-name')).map(i => ({
+            name: i.value.trim() || 'İsimsiz', score: 0, passes: kState.settings.pass
+        }));
+
+        if(kState.settings.bans.length) {
+            $('k-lblBan').style.display = 'inline';
+            $('k-lblBan').innerText = `Yasak: ${kState.settings.bans.join('').toUpperCase()}`;
+        }
+
+        changeScreen('k-names', 'k-game');
+        K_updateBoard();
+        K_nextTurn(false);
+    }
+
+    function K_nextTurn(advance = true) {
+        if(advance) {
+            kState.index = (kState.index + 1) % kState.players.length;
+            if(kState.index === 0) kState.round++;
+        }
+        
+        const p = kState.players[kState.index];
+        $('k-lblPlayer').innerText = p.name;
+        $('k-lblRound').innerText = `Tur: ${kState.round}`;
+        $('k-lblRule').innerHTML = kState.lastChar ? 
+            `Kural: <b style="color:var(--primary)">"${kState.lastChar.toUpperCase()}"</b>` : 'Kural: <b>Serbest</b>';
+
+        $('k-wordInput').value = '';
+        $('k-wordInput').disabled = false;
+        $('k-wordInput').focus();
+        $('k-errorBox').innerText = '';
+        
+        $('k-btnPass').style.display = (p.passes > 0) ? 'block' : 'none';
+        $('k-btnPass').innerText = `Pas (${p.passes})`;
+
+        K_updateBoard();
+        K_startTimer();
+    }
+
+    function K_startTimer() {
+        clearInterval(kState.timer);
+        kState.time = kState.settings.time;
+        K_updateTimerUI();
+        kState.timer = setInterval(() => {
+            kState.time--;
+            K_updateTimerUI();
+            if(kState.time <= 0) {
+                clearInterval(kState.timer);
+                K_handleTimeout();
+            }
+        }, 1000);
+    }
+
+    function K_updateTimerUI() {
+        const pct = (kState.time / kState.settings.time) * 100;
+        $('k-timerBar').style.width = pct + '%';
+        $('k-lblTimer').innerText = kState.time;
+        $('k-timerBar').style.background = kState.time < 10 ? 'var(--danger)' : 'var(--success)';
+    }
+
+    function K_handleTimeout() {
+        K_showError("Süre doldu!");
+        $('k-wordInput').disabled = true;
+        setTimeout(() => K_nextTurn(true), 1500);
+    }
+
+    function K_usePass() {
+        const p = kState.players[kState.index];
+        if(p.passes > 0) {
+            p.passes--;
+            clearInterval(kState.timer);
+            K_showError("Pas kullanıldı.", 'var(--primary)');
+            setTimeout(() => K_nextTurn(true), 1000);
+        }
+    }
+
+    async function K_submitWord() {
+        if(kState.isBusy) return;
+        
+        const input = $('k-wordInput');
+        const word = input.value.trim().toLocaleLowerCase('tr-TR');
+        
+        if(!word) return;
+        if(word.includes(' ')) return K_showError("Tek kelime giriniz.");
+        if(kState.used.has(word)) return K_showError("Kullanılmış kelime.");
+        if(kState.lastChar && word[0] !== kState.lastChar) return K_showError(`"${kState.lastChar.toUpperCase()}" ile başlamalı.`);
+        if(kState.settings.bans.some(c => word.includes(c))) return K_showError("Yasaklı harf var.");
+
+        kState.isBusy = true;
+        clearInterval(kState.timer);
+        input.disabled = true;
+        $('k-btnSubmit').disabled = true;
+        $('k-loader').style.display = 'block';
+        $('k-btnSubmit').style.color = 'transparent';
+        $('k-errorBox').innerText = '';
+
+        try {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), 5000);
+            
+            const res = await fetch(`https://sozluk.gov.tr/gts?ara=${encodeURIComponent(word)}`, { signal: controller.signal });
+            clearTimeout(id);
+            
+            if(!res.ok) throw new Error("API Error");
+            const data = await res.json();
+
+            if(data.error || !Array.isArray(data)) {
+                K_showError("TDK'da bulunamadı.");
+                K_resumeGame();
+                return; 
+            }
+
+            const score = K_calcScore(word);
+            kState.players[kState.index].score += score;
+            kState.used.add(word);
+            
+            const mean = data[0].anlamlarListe ? data[0].anlamlarListe[0].anlam : 'Tanım yok';
+            $('k-feedbackBox').style.display = 'block';
+            $('k-fbWord').innerText = word;
+            $('k-fbMeaning').innerText = mean;
+            $('k-fbScore').innerText = `+${score} Puan`;
+
+            let last = word.slice(-1);
+            if(last === 'ğ') last = 'g';
+            kState.lastChar = last;
+
+            setTimeout(() => K_nextTurn(true), 2500);
+
+        } catch(e) {
+            console.error(e);
+            K_showError("Bağlantı hatası.");
+            K_resumeGame();
+        } finally {
+            kState.isBusy = false;
+            $('k-loader').style.display = 'none';
+            $('k-btnSubmit').style.color = '#fff';
+            $('k-btnSubmit').disabled = false;
+        }
+    }
+
+    function K_resumeGame() {
+        const input = $('k-wordInput');
+        input.disabled = false;
+        input.focus();
+        
+        kState.timer = setInterval(() => {
+            kState.time--;
+            K_updateTimerUI();
+            if(kState.time <= 0) {
+                clearInterval(kState.timer);
+                K_handleTimeout();
+            }
+        }, 1000);
+    }
+
+    function K_calcScore(w) {
+        let s = w.length * 10;
+        if(kState.time > 0) s += kState.time;
+        const spec = ['ç','ğ','ı','ö','ş','ü'];
+        for(let c of w) if(spec.includes(c)) s+=10;
+        return s;
+    }
+
+    function K_showError(msg, color) {
+        const el = $('k-errorBox');
+        el.innerText = msg;
+        el.style.color = color || 'var(--danger)';
+        el.classList.remove('shake');
+        void el.offsetWidth;
+        el.classList.add('shake');
+    }
+
+    function K_updateBoard() {
+        const sorted = [...kState.players].sort((a,b) => b.score - a.score);
+        $('k-leaderboardTable').innerHTML = sorted.map((p,i) => `
+            <tr class="${p.name === kState.players[kState.index].name ? 'k-row-active' : ''}">
+                <td>${i+1}.</td>
+                <td>${p.name}</td>
+                <td style="font-weight:bold; color:var(--primary)">${p.score}</td>
+            </tr>
+        `).join('');
+    }
+
+    function K_finishGame() {
+        if(!confirm('Bitirilsin mi?')) return;
+        clearInterval(kState.timer);
+        const sorted = [...kState.players].sort((a,b) => b.score - a.score);
+        $('k-winnerName').innerText = sorted[0].name;
+        $('k-winnerScore').innerText = sorted[0].score + ' Puan';
+        $('k-finalList').innerHTML = sorted.map((p,i) => 
+            `<div style="padding:10px; border-bottom:1px solid var(--border)">${i+1}. ${p.name} - <b>${p.score}</b></div>`
+        ).join('');
+        changeScreen('k-game', 'k-result');
+    }
+
+    // ==========================================================
+    // ============ KOD KIRICI MANTIĞI (S_) =====================
+    // ==========================================================
+    const sState = {
+        secret: [], digitCount: 5, maxAttempts: 10, currentAttempt: 0,
+        currentGuess: "", isGameOver: false
+    };
+
+    // Global Key Listener for Numpad support via Keyboard
+    document.addEventListener('keydown', (e) => {
+        if(activeGame !== 'sayi') return;
+        if(sState.isGameOver) return;
+        
+        const key = e.key;
+        if(!isNaN(key) && key !== ' ') S_handleKey(key);
+        else if(key === 'Backspace') S_handleKey('Backspace');
+        else if(key === 'Enter') S_handleKey('Enter');
+    });
+
+    function S_startGame() {
+        let d = parseInt($('s-inpDigits').value);
+        let a = parseInt($('s-inpAttempts').value);
+        if(d < 3) d = 3; if(d > 8) d = 8;
+        if(a < 1) a = 1; if(a > 20) a = 20;
+
+        sState.digitCount = d;
+        sState.maxAttempts = a;
+        sState.currentAttempt = 0;
+        sState.currentGuess = "";
+        sState.isGameOver = false;
+
+        sState.secret = [];
+        for(let i=0; i<d; i++) {
+            sState.secret.push(Math.floor(Math.random() * 10).toString());
+        }
+        console.log("Gizli Sayı:", sState.secret.join(''));
+
+        $('s-lblAttempts').innerText = `Hak: ${sState.maxAttempts}`;
+        $('s-lblDigits').innerText = `${sState.digitCount} Basamak`;
+        $('s-gameBoard').innerHTML = '';
+        
+        S_createEmptyRow();
+        changeScreen('s-setup', 's-game');
+    }
+
+    function S_handleKey(key) {
+        if(sState.isGameOver) return;
+
+        if(key === 'Backspace') {
+            sState.currentGuess = sState.currentGuess.slice(0, -1);
+            S_updateCurrentRow();
+            return;
+        }
+
+        if(key === 'Enter') {
+            S_submitGuess();
+            return;
+        }
+
+        if(sState.currentGuess.length < sState.digitCount) {
+            sState.currentGuess += key;
+            S_updateCurrentRow();
+        }
+    }
+
+    function S_createEmptyRow() {
+        const row = document.createElement('div');
+        row.className = 's-row';
+        row.id = `s-row-${sState.currentAttempt}`;
+        
+        for(let i=0; i<sState.digitCount; i++) {
+            const tile = document.createElement('div');
+            tile.className = 's-tile';
+            row.appendChild(tile);
+        }
+        $('s-gameBoard').appendChild(row);
+        $('s-gameBoard').scrollTop = $('s-gameBoard').scrollHeight;
+    }
+
+    function S_updateCurrentRow() {
+        const row = $(`s-row-${sState.currentAttempt}`);
+        const tiles = row.children;
+        for(let i=0; i<sState.digitCount; i++) {
+            const d = sState.currentGuess[i];
+            tiles[i].innerText = d || "";
+            if(d) tiles[i].classList.add('active');
+            else tiles[i].classList.remove('active');
+        }
+    }
+
+    function S_submitGuess() {
+        if(sState.currentGuess.length !== sState.digitCount) {
+            const row = $(`s-row-${sState.currentAttempt}`);
+            row.classList.remove('shake');
+            void row.offsetWidth;
+            row.classList.add('shake');
+            return;
+        }
+
+        const guessArr = sState.currentGuess.split('');
+        const secretArr = [...sState.secret];
+        const resultColors = new Array(sState.digitCount).fill('absent');
+        const secretFreq = {};
+        
+        secretArr.forEach(c => secretFreq[c] = (secretFreq[c] || 0) + 1);
+
+        // 1. Yeşil (Tam Doğru)
+        guessArr.forEach((d, i) => {
+            if(d === secretArr[i]) {
+                resultColors[i] = 'correct';
+                secretFreq[d]--;
+            }
+        });
+
+        // 2. Sarı (Yanlış Yer)
+        guessArr.forEach((d, i) => {
+            if(resultColors[i] !== 'correct') {
+                if(secretFreq[d] > 0) {
+                    resultColors[i] = 'present';
+                    secretFreq[d]--;
+                }
+            }
+        });
+
+        S_revealResult(resultColors);
+    }
+
+    function S_revealResult(colors) {
+        const row = $(`s-row-${sState.currentAttempt}`);
+        const tiles = row.children;
+
+        colors.forEach((color, i) => {
+            setTimeout(() => {
+                tiles[i].classList.add('flip');
+                tiles[i].classList.add(color);
+            }, i * 150);
+        });
+
+        setTimeout(() => {
+            const isWin = colors.every(c => c === 'correct');
+            if(isWin) {
+                S_endGame(true);
+            } else {
+                sState.currentAttempt++;
+                sState.currentGuess = "";
+                if(sState.currentAttempt >= sState.maxAttempts) {
+                    S_endGame(false);
+                } else {
+                    $('s-lblAttempts').innerText = `Hak: ${sState.maxAttempts - sState.currentAttempt}`;
+                    S_createEmptyRow();
+                }
+            }
+        }, sState.digitCount * 150 + 200);
+    }
+
+    function S_endGame(win) {
+        sState.isGameOver = true;
+        
+        if(win) {
+            $('s-resultTitle').innerText = "TEBRİKLER! 🔓";
+            $('s-resultTitle').style.color = "var(--success)";
+            $('s-resultIcon').innerText = "🏆";
+            $('s-resultMsg').innerHTML = `Şifreyi <b>${sState.currentAttempt + 1}</b> denemede kırdın!<br>Gizli Sayı: <b>${sState.secret.join('')}</b>`;
+        } else {
+            $('s-resultTitle').innerText = "BAŞARISIZ 🔒";
+            $('s-resultTitle').style.color = "var(--danger)";
+            $('s-resultIcon').innerText = "❌";
+            $('s-resultMsg').innerHTML = `Hakkın doldu.<br>Gizli Sayı: <b>${sState.secret.join('')}</b> idi.`;
+        }
+        changeScreen('s-game', 's-result');
+    }
+
+</script>
+</body>
+</html>
