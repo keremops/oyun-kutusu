@@ -6,7 +6,7 @@
 
 **Oyun Kutusu**, 10-15 yaş grubu öğrencilerin sözel ve sayısal zekâ becerilerini geliştirmek amacıyla tasarlanmış, tek bir arayüz üzerinden erişilebilen web tabanlı bir hibrit oyun platformudur.
 
-[Canlı Demo İçin Tıklayın](https://keremops.github.io/oyun-kutusu/)
+[Canlı Demo İçin Tıklayın](https://akerem16.github.io/oyun-kutusu/)
 
 ---
 
